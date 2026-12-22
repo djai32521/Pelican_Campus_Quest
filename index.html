@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>펠리컨 캠퍼스 퀘스트 — Google AI Studio(Gemini)로 만든 3D 자전거 오픈월드 게임</title>
+<meta name="description" content="가상의 대학 캠퍼스를 3D 자전거로 누비며 수집 퀘스트를 깨는 무료 웹게임. Gemini가 원하는 주제로 새 퀘스트와 NPC 대사를 만들어 줍니다. 설치 없이 브라우저에서 바로 플레이, 한국어/영어 지원.">
+<meta name="keywords" content="3D 자전거 게임, 오픈월드 웹게임, Three.js 게임, 캠퍼스 게임, Google AI Studio, Gemini API, AI 퀘스트 생성, 브라우저 게임">
+<link rel="canonical" href="https://djai32521.github.io/Pelican_Campus_Quest/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="펠리컨 캠퍼스 퀘스트 — Gemini가 퀘스트를 만드는 3D 자전거 게임">
+<meta property="og:description" content="캠퍼스 오픈월드를 자전거로 누비며 수집 퀘스트 · 자유 주행. 무료, 설치 없음.">
+<meta property="og:url" content="https://djai32521.github.io/Pelican_Campus_Quest/">
+<meta property="og:image" content="https://djai32521.github.io/Pelican_Campus_Quest/og.png">
+<meta name="theme-color" content="#f97316">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚲</text></svg>">
+<link rel="stylesheet" href="styles.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"VideoGame","name":"펠리컨 캠퍼스 퀘스트 (Pelican Campus Quest)","url":"https://djai32521.github.io/Pelican_Campus_Quest/","applicationCategory":"GameApplication","gamePlatform":"Web browser","operatingSystem":"Web","inLanguage":["ko","en"],"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"description":"Three.js로 만든 가상 캠퍼스 3D 자전거 오픈월드 게임. Google AI Studio의 Gemini API가 수집 퀘스트와 NPC 대사를 생성합니다."}
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="loading" class="loading" data-i18n="loading">캠퍼스를 짓는 중…</div>
+
+<header class="top">
+  <div class="brand"><span class="logo">🚲</span><div><b data-i18n="appName">펠리컨 캠퍼스 퀘스트</b><small data-i18n="tagline">Google AI Studio · Gemini로 만든 3D 자전거 오픈월드</small></div></div>
+  <div class="tools">
+    <button id="menuBtn" class="ghost" data-i18n="menu">☰ 퀘스트</button>
+    <button id="langBtn" class="ghost" aria-label="language">EN</button>
+    <button id="keyBtn" class="ghost" data-i18n="apiKey">API 키</button>
+  </div>
+</header>
+
+<section id="hud" class="hud">
+  <div class="qcard" id="qcard"></div>
+  <div class="stats" id="stats"></div>
+</section>
+<div id="bubble" class="bubble"></div>
+<canvas id="mini" class="mini" width="220" height="220"></canvas>
+<div class="hint" data-i18n="controls">W/↑ 페달 · S/↓ 브레이크 · A/D 핸들 · Shift 부스트 · Space 벨 · M 보드</div>
+
+<div class="touch" id="touch">
+  <div class="tl"><button data-k="left">◀</button><button data-k="right">▶</button></div>
+  <div class="tr"><button data-k="boost">⚡</button><button data-k="brake">■</button><button data-k="gas">▲</button></div>
+</div>
+
+<aside id="board" class="board open">
+  <div class="bhead"><h2 data-i18n="board">퀘스트 보드</h2><button id="boardClose" class="ghost sm" data-i18n="close">닫기</button></div>
+  <p class="muted" data-i18n="boardSub">퀘스트를 고르거나 Gemini에게 새 퀘스트를 만들어 달라고 하세요.</p>
+  <button id="freeBtn" class="free"><b data-i18n="free">🚲 자유 주행</b><span data-i18n="freeSub">캠퍼스 곳곳의 깃털 15개를 찾아보세요</span></button>
+  <div id="qlist" class="qlist"></div>
+  <div class="gen">
+    <h3 data-i18n="genTitle">✨ AI 퀘스트 만들기</h3>
+    <div class="row"><input id="genIn" data-i18n-ph="genPh" placeholder="예: 비 오는 날 동아리 축제 준비"><button id="genBtn" class="primary" data-i18n="gen">생성</button></div>
+    <div id="genMsg" class="muted small"></div>
+  </div>
+  <div class="chat">
+    <h3 data-i18n="chatTitle">🦩 가이드 펠리에게 묻기</h3>
+    <div id="chatLog" class="chatlog"></div>
+    <form id="chatForm" class="row"><input id="chatIn" data-i18n-ph="chatPh" placeholder="예: 도서관은 어디야?"><button class="primary" data-i18n="ask">묻기</button></form>
+  </div>
+  <footer><span data-i18n="foot">가상의 캠퍼스입니다.</span> <a href="https://github.com/djai32521/Pelican_Campus_Quest" target="_blank" rel="noopener">GitHub</a></footer>
+</aside>
+
+<dialog id="doneDlg">
+  <h3 id="doneTitle"></h3>
+  <p id="doneOutro"></p>
+  <div id="doneStats" class="dstats"></div>
+  <h4 data-i18n="review">펠리의 한마디</h4>
+  <p id="doneReview" class="muted"></p>
+  <div class="row end"><button id="doneBoard" class="ghost" data-i18n="next">보드로</button><button id="doneRetry" class="primary" data-i18n="restart">다시 하기</button></div>
+</dialog>
+
+<dialog id="keyDlg">
+  <form method="dialog">
+    <h3 data-i18n="keyTitle">Gemini API 키 설정</h3>
+    <p class="muted" data-i18n="keyHelp">Google AI Studio(aistudio.google.com) → Get API key에서 무료로 발급받을 수 있습니다.</p>
+    <label>API Key<input id="keyIn" type="password" placeholder="AIza..." autocomplete="off"></label>
+    <label><span data-i18n="model">모델</span><input id="modelIn" placeholder="gemini-2.5-flash"></label>
+    <div class="row end"><button value="cancel" class="ghost" data-i18n="cancel">취소</button><button id="keySave" value="ok" class="primary" data-i18n="save">저장</button></div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast"></div>
+<script src="i18n.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
